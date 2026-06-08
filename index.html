@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kanban Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy-deepest: #060F1D;
+  --navy-deep:    #0B1A2E;
+  --navy-mid:     #112240;
+  --navy-card:    #172E4A;
+  --navy-border:  #1E3A5F;
+  --navy-hover:   #2D5F8A;
+  --accent:       #4A9FD4;
+  --accent-dim:   #4A7FA8;
+  --text-bright:  #C8DFF0;
+  --text-mid:     #A8C4DC;
+  --text-muted:   #4A7FA8;
+  --col-todo:     #4A7FA8;
+  --col-doing:    #4A9FD4;
+  --col-review:   #DDAA55;
+  --col-done:     #70BF70;
+}
+
+html, body {
+  height: 100%;
+  background: var(--navy-deepest);
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text-bright);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Header ── */
+header {
+  padding: 20px 28px 16px;
+  border-bottom: 0.5px solid var(--navy-border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--navy-deep);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo-mark {
+  width: 30px; height: 30px;
+  background: var(--navy-card);
+  border: 0.5px solid var(--navy-border);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-mark svg { width: 16px; height: 16px; stroke: var(--accent); }
+
+header h1 {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-bright);
+  letter-spacing: 0.02em;
+}
+
+.header-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+}
+
+.header-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--col-done);
+  animation: pulse 2.5s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ── Main ── */
+main {
+  flex: 1;
+  padding: 20px 24px 40px;
+  overflow-x: auto;
+}
+
+.board {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  min-width: max-content;
+  min-height: calc(100vh - 130px);
+}
+
+/* ── Column ── */
+.column {
+  width: 240px;
+  background: var(--navy-mid);
+  border-radius: 12px;
+  border: 0.5px solid var(--navy-border);
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s;
+}
+.column.drag-target {
+  border-color: var(--accent-dim);
+}
+
+.col-header {
+  padding: 13px 14px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 0.5px solid var(--navy-border);
+}
+
+.col-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.col-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+}
+
+.col-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.col-count {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--navy-deep);
+  border: 0.5px solid var(--navy-border);
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-family: 'DM Mono', monospace;
+}
+
+.add-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  transition: color 0.1s;
+}
+.add-btn:hover { color: var(--text-mid); }
+
+/* ── Cards area ── */
+.cards-area {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 64px;
+  flex: 1;
+}
+
+.drop-zone {
+  border: 0.5px dashed var(--navy-hover);
+  border-radius: 9px;
+  height: 48px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.04em;
+}
+.column.drag-target > .cards-area > .drop-zone { display: flex; }
+
+/* ── Card ── */
+.card {
+  background: var(--navy-card);
+  border: 0.5px solid var(--navy-border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  cursor: grab;
+  user-select: none;
+  transition: border-color 0.15s, opacity 0.15s, transform 0.1s;
+}
+.card:hover {
+  border-color: var(--navy-hover);
+  transform: translateY(-1px);
+}
+.card:active { cursor: grabbing; }
+.card.dragging { opacity: 0.3; transform: none; }
+.card.drag-over-card { border-top: 2px solid var(--accent); }
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-title {
+  font-size: 13px;
+  color: var(--text-bright);
+  line-height: 1.55;
+  flex: 1;
+}
+
+.card-del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--navy-hover);
+  font-size: 14px;
+  padding: 0;
+  display: none;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: color 0.1s;
+}
+.card:hover .card-del { display: flex; align-items: center; }
+.card-del:hover { color: #DC7070; }
+
+.card-tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-top: 8px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.02em;
+}
+.tag-design  { background: #1A2A4A; color: #7EAACC; border: 0.5px solid #2A4A6A; }
+.tag-dev     { background: #0F2A3A; color: #5ABCDC; border: 0.5px solid #1A4A5A; }
+.tag-bug     { background: #2A1A1A; color: #DC7070; border: 0.5px solid #4A2A2A; }
+.tag-content { background: #1A2A1A; color: #70BF70; border: 0.5px solid #2A4A2A; }
+.tag-ops     { background: #2A2010; color: #DDAA55; border: 0.5px solid #4A3A1A; }
+
+/* ── Add form ── */
+.add-form {
+  padding: 0 10px 10px;
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+}
+.add-form.open { display: flex; }
+
+.add-form input,
+.add-form select {
+  font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 0.5px solid var(--navy-border);
+  background: var(--navy-deep);
+  color: var(--text-bright);
+  outline: none;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+.add-form input:focus,
+.add-form select:focus { border-color: var(--accent-dim); }
+.add-form input::placeholder { color: var(--text-muted); }
+
+.form-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-confirm {
+  font-size: 12px;
+  font-family: 'DM Sans', sans-serif;
+  padding: 6px 16px;
+  background: #1A5080;
+  color: var(--text-bright);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+  font-weight: 500;
+}
+.btn-confirm:hover { background: #2D6A9A; }
+
+.btn-cancel {
+  font-size: 12px;
+  font-family: 'DM Sans', sans-serif;
+  padding: 6px 12px;
+  background: none;
+  border: 0.5px solid var(--navy-border);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background 0.15s, color 0.15s;
+}
+.btn-cancel:hover { background: var(--navy-deep); color: var(--text-mid); }
+
+/* ── Footer ── */
+footer {
+  padding: 12px 28px;
+  border-top: 0.5px solid var(--navy-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--navy-deep);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+}
+
+#total-count { color: var(--text-mid); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">
+    <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="1" y="1" width="5" height="14" rx="1.5"/>
+      <rect x="8.5" y="1" width="5" height="9" rx="1.5"/>
+    </svg>
+  </div>
+  <h1>Kanban Board</h1>
+  <div class="header-meta">
+    <span class="header-dot"></span>
+    <span id="header-total">0 tasks</span>
+  </div>
+</header>
+
+<main>
+  <div class="board" id="board"></div>
+</main>
+
+<footer>
+  <span>ドラッグ＆ドロップでカードを移動 · ＋でタスクを追加</span>
+  <span id="total-count"></span>
+</footer>
+
+<script>
+const COLS = [
+  { id:'todo',   label:'To Do',       dot:'var(--col-todo)' },
+  { id:'doing',  label:'In Progress', dot:'var(--col-doing)' },
+  { id:'review', label:'Review',      dot:'var(--col-review)' },
+  { id:'done',   label:'Done',        dot:'var(--col-done)' },
+];
+
+let cards = [
+  { id:1, col:'todo',   title:'ユーザーリサーチの実施',      tag:'design' },
+  { id:2, col:'todo',   title:'LP デザインの改善案を作成',   tag:'design' },
+  { id:3, col:'todo',   title:'ログイン API の修正',          tag:'bug' },
+  { id:4, col:'doing',  title:'ダッシュボードの実装',         tag:'dev' },
+  { id:5, col:'doing',  title:'ブログ記事の執筆（3本）',      tag:'content' },
+  { id:6, col:'review', title:'パフォーマンス計測レポート',   tag:'ops' },
+  { id:7, col:'review', title:'モバイル対応の確認',           tag:'dev' },
+  { id:8, col:'done',   title:'デザインシステムの構築',       tag:'design' },
+  { id:9, col:'done',   title:'CI/CD パイプライン設定',       tag:'ops' },
+];
+let nextId = 10, dragCard = null;
+
+const TAG_LABELS = { design:'デザイン', dev:'開発', bug:'バグ', content:'コンテンツ', ops:'インフラ' };
+
+function updateMeta() {
+  const t = cards.length;
+  document.getElementById('header-total').textContent = t + ' tasks';
+  document.getElementById('total-count').textContent = t + ' タスク合計';
+}
+
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  COLS.forEach(col => {
+    const colCards = cards.filter(c => c.col === col.id);
+    const el = document.createElement('div');
+    el.className = 'column';
+    el.dataset.col = col.id;
+    el.innerHTML = `
+      <div class="col-header">
+        <span class="col-title">
+          <span class="col-dot" style="background:${col.dot}"></span>
+          ${col.label}
+        </span>
+        <span class="col-meta">
+          <span class="col-count">${colCards.length}</span>
+          <button class="add-btn" data-col="${col.id}" aria-label="タスクを追加">＋</button>
+        </span>
+      </div>
+      <div class="cards-area" data-col="${col.id}">
+        <div class="drop-zone">ここにドロップ</div>
+        ${colCards.map(c => `
+          <div class="card" draggable="true" data-id="${c.id}" data-col="${col.id}">
+            <div class="card-top">
+              <div class="card-title">${c.title}</div>
+              <button class="card-del" data-id="${c.id}" aria-label="削除">✕</button>
+            </div>
+            <span class="card-tag tag-${c.tag}">${TAG_LABELS[c.tag]}</span>
+          </div>`).join('')}
+      </div>
+      <div class="add-form" id="form-${col.id}">
+        <input type="text" placeholder="タスクを入力…" id="input-${col.id}" maxlength="60"/>
+        <select id="tag-${col.id}">
+          ${Object.entries(TAG_LABELS).map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}
+        </select>
+        <div class="form-actions">
+          <button class="btn-confirm" data-col="${col.id}">追加</button>
+          <button class="btn-cancel" data-col="${col.id}">キャンセル</button>
+        </div>
+      </div>`;
+    board.appendChild(el);
+  });
+  attachEvents();
+  updateMeta();
+}
+
+function attachEvents() {
+  document.querySelectorAll('.card').forEach(el => {
+    el.addEventListener('dragstart', () => {
+      dragCard = parseInt(el.dataset.id);
+      setTimeout(() => el.classList.add('dragging'), 0);
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      document.querySelectorAll('.column').forEach(c => c.classList.remove('drag-target'));
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('drag-over-card'));
+    });
+    el.addEventListener('dragover', e => {
+      e.preventDefault();
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('drag-over-card'));
+      el.classList.add('drag-over-card');
+    });
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      if (!dragCard) return;
+      const tid = parseInt(el.dataset.id);
+      if (dragCard === tid) return;
+      const obj = cards.find(c => c.id === dragCard);
+      cards = cards.filter(c => c.id !== dragCard);
+      const idx = cards.findIndex(c => c.id === tid);
+      obj.col = el.dataset.col;
+      cards.splice(idx, 0, obj);
+      dragCard = null; render();
+    });
+  });
+
+  document.querySelectorAll('.cards-area').forEach(area => {
+    area.addEventListener('dragover', e => { e.preventDefault(); area.closest('.column').classList.add('drag-target'); });
+    area.addEventListener('dragleave', e => { if (!area.contains(e.relatedTarget)) area.closest('.column').classList.remove('drag-target'); });
+    area.addEventListener('drop', e => {
+      e.preventDefault();
+      if (!dragCard) return;
+      const obj = cards.find(c => c.id === dragCard);
+      if (obj) obj.col = area.dataset.col;
+      dragCard = null; render();
+    });
+  });
+
+  document.querySelectorAll('.add-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const form = document.getElementById('form-' + btn.dataset.col);
+      form.classList.toggle('open');
+      if (form.classList.contains('open')) document.getElementById('input-' + btn.dataset.col).focus();
+    });
+  });
+
+  document.querySelectorAll('.btn-confirm').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const col = btn.dataset.col;
+      const inp = document.getElementById('input-' + col);
+      const tag = document.getElementById('tag-' + col).value;
+      const title = inp.value.trim();
+      if (!title) return;
+      cards.push({ id: nextId++, col, title, tag });
+      render();
+    });
+  });
+
+  document.querySelectorAll('.btn-cancel').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const col = btn.dataset.col;
+      document.getElementById('form-' + col).classList.remove('open');
+      document.getElementById('input-' + col).value = '';
+    });
+  });
+
+  document.querySelectorAll('.add-form input').forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      const col = inp.id.replace('input-', '');
+      if (e.key === 'Enter') document.querySelector(`.btn-confirm[data-col="${col}"]`).click();
+      if (e.key === 'Escape') document.querySelector(`.btn-cancel[data-col="${col}"]`).click();
+    });
+  });
+
+  document.querySelectorAll('.card-del').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      cards = cards.filter(c => c.id !== parseInt(btn.dataset.id));
+      render();
+    });
+  });
+}
+
+render();
+</script>
+</body>
+</html>
