@@ -68,7 +68,7 @@
   <div class="flex-1 flex flex-col md:flex-row min-h-screen">
     
     <!-- 左側サイドバー (デスクトップ) / 上部ヘッダー (モバイル) -->
-    <aside class="w-full md:w-80 bg-white dark:bg-slate-800 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-700 flex flex-col shrink-0">
+    <aside id="pc-sidebar" class="w-full md:w-80 bg-white dark:bg-slate-800 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-700 flex flex-col shrink-0">
       <!-- アプリロゴ & テーマ切り替え -->
       <div class="p-6 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
         <div class="flex items-center gap-3">
@@ -179,7 +179,7 @@
     </aside>
 
     <!-- メインコンテンツ -->
-    <main class="flex-1 flex flex-col min-w-0">
+    <main class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
       
       <!-- トップ操作バー -->
       <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700/80 px-6 py-4 flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
@@ -213,10 +213,10 @@
             <button data-status-filter="all" class="status-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors">すべて</button>
           </div>
 
-          <!-- 新規タスクボタン -->
-          <button id="open-add-modal-btn" class="flex items-center gap-1.5 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-sm font-semibold shadow-md shadow-indigo-100 dark:shadow-none transition-all duration-200 transform hover:-translate-y-0.5">
+          <!-- 新規タスクボタン (デスクトップ) -->
+          <button id="open-add-modal-btn" class="hidden md:flex items-center gap-1.5 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-sm font-semibold shadow-md shadow-indigo-100 dark:shadow-none transition-all duration-200 transform hover:-translate-y-0.5">
             <i data-lucide="plus" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">タスク追加</span>
+            <span>タスク追加</span>
           </button>
         </div>
       </header>
@@ -253,6 +253,35 @@
       </div>
     </main>
   </div>
+
+  <!-- モバイル用スライドインメニュー（ドロワー）背景オーバーレイ -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-30 hidden opacity-0 transition-opacity duration-300 md:hidden"></div>
+
+  <!-- モバイル用スライドインメニュー（ドロワー）コンテナ -->
+  <div id="sidebar-container" class="fixed inset-y-0 left-0 w-80 bg-white dark:bg-slate-800 z-40 transform -translate-x-full transition-transform duration-300 md:hidden flex flex-col border-r border-slate-200 dark:border-slate-700 overflow-hidden">
+    <!-- ドロワーヘッダー -->
+    <div class="p-6 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 dark:shadow-none">
+          <i data-lucide="check-square" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h2 class="font-bold text-xl tracking-tight bg-gradient-to-r from-indigo-600 to-violet-500 bg-clip-text text-transparent dark:from-indigo-400 dark:to-violet-300">QuestTask</h2>
+          <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium tracking-wider">PREMIUM PLANNER</p>
+        </div>
+      </div>
+      <button id="close-sidebar-btn" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors text-slate-500 dark:text-slate-400" aria-label="閉じる">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <!-- ドロワーの中身（JSで一時的に要素が移動されます） -->
+    <div id="mobile-sidebar-content" class="flex flex-col flex-1 overflow-y-auto custom-scrollbar"></div>
+  </div>
+
+  <!-- スマートフォン用フローティング追加ボタン (FAB) -->
+  <button id="mobile-fab" class="md:hidden fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-indigo-200 dark:shadow-none transition-transform active:scale-95 z-30" aria-label="タスクを追加">
+    <i data-lucide="plus" class="w-7 h-7"></i>
+  </button>
 
   <!-- タスク追加 / 編集モーダル -->
   <div id="task-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
@@ -372,7 +401,7 @@
         <i data-lucide="alert-triangle" class="w-6 h-6"></i>
       </div>
       <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2" id="confirm-title">タスクを削除しますか？</h3>
-      <p class="text-sm text-slate-500 dark:text-slate-400 mb-6" id="confirm-desc">この操作は取り消せません。本当に削除してもよろしいですか？</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-6" id="confirm-desc">この操作は取り消せません。本当に削除してもよろしいですか?</p>
       <div class="flex items-center justify-center gap-3">
         <button id="confirm-cancel-btn" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 text-sm font-semibold rounded-xl transition-colors">
           いいえ、戻ります
@@ -976,20 +1005,21 @@
           dateBadgeClass = 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 font-semibold animate-pulse';
         }
 
+        // スマートフォン（ホバーのないデバイス）では編集・削除を常時表示、PCではホバー時のみ表示
         card.innerHTML = `
           <!-- タスク主要コンテンツ -->
           <div class="space-y-3">
             <div class="flex items-start justify-between gap-3">
               <!-- カスタムチェックボックス & タイトル -->
-              <div class="flex items-start gap-3 min-w-0">
-                <button class="complete-toggle-btn shrink-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
+              <div class="flex items-start gap-3 min-w-0 flex-1">
+                <button class="complete-toggle-btn shrink-0 w-7 h-7 rounded-lg border-2 flex items-center justify-center transition-all ${
                   task.completed 
                     ? 'bg-indigo-600 border-indigo-600 text-white dark:bg-indigo-500 dark:border-indigo-500' 
                     : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500 dark:hover:border-indigo-400 bg-transparent'
                 }" data-task-id="${task.id}">
-                  <i data-lucide="check" class="w-4 h-4 ${task.completed ? 'block' : 'hidden'}"></i>
+                  <i data-lucide="check" class="w-4.5 h-4.5 ${task.completed ? 'block' : 'hidden'}"></i>
                 </button>
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1 py-0.5">
                   <h4 class="font-bold text-sm sm:text-base tracking-tight leading-snug break-words text-slate-900 dark:text-slate-100 ${task.completed ? 'line-through text-slate-400 dark:text-slate-500 font-medium' : ''}">
                     ${escapeHTML(task.title)}
                   </h4>
@@ -999,14 +1029,14 @@
 
             <!-- メモ -->
             ${task.description ? `
-              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-3 break-words pl-9">
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-3 break-words pl-10">
                 ${escapeHTML(task.description).replace(/\n/g, '<br>')}
               </p>
             ` : ''}
           </div>
 
           <!-- メタデータ、バッジ & アクション -->
-          <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/50 flex flex-wrap items-center justify-between gap-2 pl-9">
+          <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pl-10">
             <!-- カテゴリ・重要度タグ -->
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-semibold" style="background-color: ${cat.color}15; color: ${cat.color}">
@@ -1019,18 +1049,18 @@
             </div>
 
             <!-- 期限日表示 -->
-            <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-semibold ${dateBadgeClass}">
+            <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-semibold self-start sm:self-auto ${dateBadgeClass}">
               <i data-lucide="${isOverdue ? 'alert-circle' : 'calendar'}" class="w-3.5 h-3.5"></i>
               <span>${task.dueDate} ${isOverdue ? '(期限超過)' : ''}</span>
             </div>
           </div>
 
-          <!-- クイックアクションホバーパネル -->
-          <div class="absolute right-4 top-4 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-            <button class="edit-task-btn p-1.5 rounded-lg bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 shadow-sm transition-colors" data-task-id="${task.id}" title="編集">
+          <!-- クイックアクションパネル (スマホは常時表示、デスクトップはホバー時表示) -->
+          <div class="absolute right-3 top-3 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150">
+            <button class="edit-task-btn p-2 rounded-xl bg-slate-50 dark:bg-slate-700/90 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 shadow-sm transition-colors" data-task-id="${task.id}" title="編集">
               <i data-lucide="edit-3" class="w-4 h-4"></i>
             </button>
-            <button class="delete-task-btn p-1.5 rounded-lg bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 shadow-sm transition-colors" data-task-id="${task.id}" title="削除">
+            <button class="delete-task-btn p-2 rounded-xl bg-slate-50 dark:bg-slate-700/90 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 shadow-sm transition-colors" data-task-id="${task.id}" title="削除">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
@@ -1235,6 +1265,58 @@
       }
     });
 
+    // モバイルドロワー開閉用制御ロジック
+    const pcSidebar = document.getElementById('pc-sidebar');
+    const sidebarContainer = document.getElementById('sidebar-container');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+    const mobileSidebarContent = document.getElementById('mobile-sidebar-content');
+    const sidebarContentElement = document.getElementById('sidebar-content');
+
+    function openMobileSidebar() {
+      // デスクトップ用サイドバー内のコンテンツをモバイルドロワーへ一時移し替える
+      if (sidebarContentElement && mobileSidebarContent) {
+        sidebarContentElement.classList.remove('hidden', 'md:flex');
+        sidebarContentElement.classList.add('flex');
+        mobileSidebarContent.appendChild(sidebarContentElement);
+      }
+      sidebarOverlay.classList.remove('hidden');
+      setTimeout(() => {
+        sidebarOverlay.classList.add('opacity-100');
+        sidebarContainer.classList.remove('-translate-x-full');
+      }, 50);
+    }
+
+    function closeMobileSidebar() {
+      sidebarContainer.classList.add('-translate-x-full');
+      sidebarOverlay.classList.remove('opacity-100');
+      setTimeout(() => {
+        sidebarOverlay.classList.add('hidden');
+        // モバイルドロワー内のコンテンツをPCサイドバーへ差し戻す
+        if (sidebarContentElement && pcSidebar) {
+          sidebarContentElement.classList.add('hidden', 'md:flex');
+          sidebarContentElement.classList.remove('flex');
+          pcSidebar.appendChild(sidebarContentElement);
+        }
+      }, 300);
+    }
+
+    mobileSidebarToggle.addEventListener('click', openMobileSidebar);
+    closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+    sidebarOverlay.addEventListener('click', closeMobileSidebar);
+
+    // ウィンドウリサイズ監視（スマホドロワーが開いたままPC幅になった場合、要素を安全に元に戻す）
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 768) {
+        if (!sidebarContainer.classList.contains('-translate-x-full')) {
+          closeMobileSidebar();
+        }
+      }
+    });
+
+    // モバイル用FABイベント設定
+    document.getElementById('mobile-fab').addEventListener('click', openAddModal);
+
     // モーダルのトリガー設定
     document.getElementById('open-add-modal-btn').addEventListener('click', openAddModal);
     document.getElementById('empty-state-add-btn').addEventListener('click', openAddModal);
@@ -1275,12 +1357,6 @@
         updateFilterStyles();
         renderTasks();
       });
-    });
-
-    // モバイルメニュー（カテゴリー & 進捗）のトグル
-    mobileSidebarToggle.addEventListener('click', () => {
-      sidebarContent.classList.toggle('hidden');
-      sidebarContent.classList.toggle('flex');
     });
 
     // エスケープ関数
